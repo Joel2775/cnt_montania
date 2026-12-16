@@ -39,8 +39,11 @@ class _ChatViewState extends State<_ChatView> {
   Future<void> _send() async {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
-    await context.read<ChatCubit>().send(sender: widget.sender, text: text);
-    if (mounted && context.read<ChatCubit>().state.errorMessage == null) {
+    final sent = await context.read<ChatCubit>().send(
+      sender: widget.sender,
+      text: text,
+    );
+    if (mounted && sent) {
       _controller.clear();
     }
   }

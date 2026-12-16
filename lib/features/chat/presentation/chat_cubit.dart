@@ -58,15 +58,34 @@ class ChatCubit extends Cubit<ChatState> {
     );
   }
 
-  Future<void> send({required String sender, required String text}) async {
-    if (state.sending || text.trim().isEmpty) return;
+  Future<bool> send({required String sender, required String text}) async {
+    if (state.sending || text.trim().isEmpty) return false;
     emit(state.copyWith(sending: true, clearError: true));
     try {
       await _repository.sendMessage(sender: sender, text: text.trim());
+      try {
+        final messages = await _repository.loadHistory();
+        if (!isClosed) {
+          emit(state.copyWith(messages: messages, clearError: true));
+        }
+      } catch (error) {
+        if (!isClosed) {
+          emit(
+            state.copyWith(
+              errorMessage:
+                  'El mensaje se envió, pero no se pudo actualizar el chat: $error',
+            ),
+          );
+        }
+      }
+      return true;
     } catch (error) {
-      emit(
-        state.copyWith(errorMessage: 'No se pudo enviar el mensaje: $error'),
-      );
+      if (!isClosed) {
+        emit(
+          state.copyWith(errorMessage: 'No se pudo enviar el mensaje: $error'),
+        );
+      }
+      return false;
     } finally {
       if (!isClosed) emit(state.copyWith(sending: false));
     }
